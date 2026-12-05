@@ -1,11 +1,36 @@
 import tkinter as tk
 from tkinter import messagebox
 
+from calculadora import OPERACIONES, calcular, formatear_numero
 
-def formatear_numero(valor):
-    if isinstance(valor, float) and valor.is_integer():
-        return str(int(valor))
-    return str(round(valor, 6)).rstrip("0").rstrip(".")
+# Datos de interfaz de cada operación (una sola definición, usada por el menú
+# y por la pantalla de cálculo).
+OPCIONES_UI = {
+    "sumar": {
+        "simbolo": "+", "titulo": "Sumar", "desc": "Agregar dos valores",
+        "color": "#059669", "activo": "#047857",
+        "badge": "MODO SUMA", "pantalla": "Calculadora de Suma",
+        "boton": "Calcular Suma (+)",
+    },
+    "restar": {
+        "simbolo": "−", "titulo": "Restar", "desc": "Hallar la diferencia",
+        "color": "#4F46E5", "activo": "#4338CA",
+        "badge": "MODO RESTA", "pantalla": "Calculadora de Resta",
+        "boton": "Calcular Resta (−)",
+    },
+    "multiplicar": {
+        "simbolo": "×", "titulo": "Multiplicar", "desc": "Calcular el producto",
+        "color": "#EA580C", "activo": "#C2410C",
+        "badge": "MODO MULTIPLICACIÓN", "pantalla": "Calculadora de Multiplicación",
+        "boton": "Calcular Multiplicación (×)",
+    },
+    "dividir": {
+        "simbolo": "÷", "titulo": "Dividir", "desc": "Repartir en partes",
+        "color": "#E11D48", "activo": "#BE123C",
+        "badge": "MODO DIVISIÓN", "pantalla": "Calculadora de División",
+        "boton": "Calcular División (÷)",
+    },
+}
 
 
 class AplicacionCalculadora:
@@ -107,21 +132,15 @@ class AplicacionCalculadora:
         )
         tarjeta_menu.pack()
 
-        opciones = [
-            ("+", "Sumar", "Agregar dos valores", "sumar", "#059669", "#047857", 0, 0),
-            ("−", "Restar", "Hallar la diferencia", "restar", "#4F46E5", "#4338CA", 0, 1),
-            ("×", "Multiplicar", "Calcular el producto", "multiplicar", "#EA580C", "#C2410C", 1, 0),
-            ("÷", "Dividir", "Repartir en partes", "dividir", "#E11D48", "#BE123C", 1, 1),
-        ]
-
-        for simbolo, titulo, desc, op, bg_col, active_col, fila, col in opciones:
+        for indice, (op, datos) in enumerate(OPCIONES_UI.items()):
+            fila, col = divmod(indice, 2)
             btn = tk.Button(
                 tarjeta_menu,
-                text=f"{simbolo}   {titulo}\n{desc}",
+                text=f"{datos['simbolo']}   {datos['titulo']}\n{datos['desc']}",
                 font=("Segoe UI", 16, "bold"),
                 fg="#FFFFFF",
-                bg=bg_col,
-                activebackground=active_col,
+                bg=datos["color"],
+                activebackground=datos["activo"],
                 activeforeground="#FFFFFF",
                 relief="flat",
                 bd=0,
@@ -131,6 +150,37 @@ class AplicacionCalculadora:
                 command=lambda operacion=op: self.abrir_operacion(operacion),
             )
             btn.grid(row=fila, column=col, padx=20, pady=20)
+
+    def _crear_campo(self, padre, texto, fila):
+        """Crea una etiqueta con su campo de entrada y devuelve (borde, entrada)."""
+        tk.Label(
+            padre,
+            text=texto,
+            font=("Segoe UI", 14, "bold"),
+            fg=self.text_primary,
+            bg=self.bg_card,
+        ).grid(row=fila, column=0, padx=(0, 20), pady=12, sticky="w")
+
+        borde = tk.Frame(padre, bg=self.border_subtle, padx=2, pady=2)
+        borde.grid(row=fila, column=1, pady=12)
+
+        entrada = tk.Entry(
+            borde,
+            font=("Segoe UI", 20, "bold"),
+            width=18,
+            justify="center",
+            bg=self.bg_input,
+            fg=self.text_primary,
+            insertbackground=self.text_primary,
+            relief="flat",
+            bd=0,
+        )
+        entrada.pack(ipady=8, padx=4)
+
+        entrada.bind("<FocusIn>", lambda e: self._resaltar_borde(borde, True))
+        entrada.bind("<FocusOut>", lambda e: self._resaltar_borde(borde, False))
+        entrada.bind("<Return>", lambda e: self.ejecutar_calculo())
+        return borde, entrada
 
     def _construir_vista_operacion(self):
         cabecera_op = tk.Frame(self.vista_operacion, bg=self.bg_app)
@@ -166,72 +216,8 @@ class AplicacionCalculadora:
         )
         tarjeta_calc.pack()
 
-        # Campo 1
-        tk.Label(
-            tarjeta_calc,
-            text="Primer número",
-            font=("Segoe UI", 14, "bold"),
-            fg=self.text_primary,
-            bg=self.bg_card,
-        ).grid(row=0, column=0, padx=(0, 20), pady=12, sticky="w")
-
-        self.borde_1 = tk.Frame(
-            tarjeta_calc,
-            bg=self.border_subtle,
-            padx=2,
-            pady=2,
-        )
-        self.borde_1.grid(row=0, column=1, pady=12)
-
-        self.entrada_1 = tk.Entry(
-            self.borde_1,
-            font=("Segoe UI", 20, "bold"),
-            width=18,
-            justify="center",
-            bg=self.bg_input,
-            fg=self.text_primary,
-            insertbackground=self.text_primary,
-            relief="flat",
-            bd=0,
-        )
-        self.entrada_1.pack(ipady=8, padx=4)
-
-        # Campo 2
-        tk.Label(
-            tarjeta_calc,
-            text="Segundo número",
-            font=("Segoe UI", 14, "bold"),
-            fg=self.text_primary,
-            bg=self.bg_card,
-        ).grid(row=1, column=0, padx=(0, 20), pady=12, sticky="w")
-
-        self.borde_2 = tk.Frame(
-            tarjeta_calc,
-            bg=self.border_subtle,
-            padx=2,
-            pady=2,
-        )
-        self.borde_2.grid(row=1, column=1, pady=12)
-
-        self.entrada_2 = tk.Entry(
-            self.borde_2,
-            font=("Segoe UI", 20, "bold"),
-            width=18,
-            justify="center",
-            bg=self.bg_input,
-            fg=self.text_primary,
-            insertbackground=self.text_primary,
-            relief="flat",
-            bd=0,
-        )
-        self.entrada_2.pack(ipady=8, padx=4)
-
-        self.entrada_1.bind("<FocusIn>", lambda e: self._resaltar_borde(self.borde_1, True))
-        self.entrada_1.bind("<FocusOut>", lambda e: self._resaltar_borde(self.borde_1, False))
-        self.entrada_2.bind("<FocusIn>", lambda e: self._resaltar_borde(self.borde_2, True))
-        self.entrada_2.bind("<FocusOut>", lambda e: self._resaltar_borde(self.borde_2, False))
-        self.entrada_1.bind("<Return>", lambda e: self.ejecutar_calculo())
-        self.entrada_2.bind("<Return>", lambda e: self.ejecutar_calculo())
+        self.borde_1, self.entrada_1 = self._crear_campo(tarjeta_calc, "Primer número", 0)
+        self.borde_2, self.entrada_2 = self._crear_campo(tarjeta_calc, "Segundo número", 1)
 
         # Botón principal de cálculo
         self.btn_calcular = tk.Button(
@@ -313,21 +299,15 @@ class AplicacionCalculadora:
 
     def abrir_operacion(self, operacion):
         self.operacion_actual = operacion
-        config = {
-            "sumar": ("MODO SUMA", "Calculadora de Suma", "Calcular Suma (+)", "#059669", "#047857"),
-            "restar": ("MODO RESTA", "Calculadora de Resta", "Calcular Resta (−)", "#4F46E5", "#4338CA"),
-            "multiplicar": ("MODO MULTIPLICACIÓN", "Calculadora de Multiplicación", "Calcular Multiplicación (×)", "#EA580C", "#C2410C"),
-            "dividir": ("MODO DIVISIÓN", "Calculadora de División", "Calcular División (÷)", "#E11D48", "#BE123C"),
-        }
-        badge, titulo, texto_btn, color_bg, color_active = config[operacion]
-        self.color_op_activo = color_bg
+        datos = OPCIONES_UI[operacion]
+        self.color_op_activo = datos["color"]
 
-        self.lbl_badge_op.config(text=badge, bg=color_bg)
-        self.lbl_titulo_op.config(text=titulo)
+        self.lbl_badge_op.config(text=datos["badge"], bg=datos["color"])
+        self.lbl_titulo_op.config(text=datos["pantalla"])
         self.btn_calcular.config(
-            text=texto_btn,
-            bg=color_bg,
-            activebackground=color_active,
+            text=datos["boton"],
+            bg=datos["color"],
+            activebackground=datos["activo"],
             activeforeground="#FFFFFF",
         )
         self.limpiar()
@@ -349,24 +329,16 @@ class AplicacionCalculadora:
             messagebox.showerror("Entrada no válida", "Escribe números válidos en ambos campos.")
             return
 
-        if self.operacion_actual == "sumar":
-            res = n1 + n2
-            simbolo = "+"
-        elif self.operacion_actual == "restar":
-            res = n1 - n2
-            simbolo = "−"
-        elif self.operacion_actual == "multiplicar":
-            res = n1 * n2
-            simbolo = "×"
-        elif self.operacion_actual == "dividir":
-            if n2 == 0:
-                messagebox.showerror("Error matemático", "No se puede dividir entre cero.")
-                return
-            res = n1 / n2
-            simbolo = "÷"
-        else:
+        if self.operacion_actual not in OPERACIONES:
             return
 
+        try:
+            res = calcular(self.operacion_actual, n1, n2)
+        except ZeroDivisionError as error:
+            messagebox.showerror("Error matemático", str(error))
+            return
+
+        simbolo = OPERACIONES[self.operacion_actual][0]
         texto_res = f"{formatear_numero(n1)} {simbolo} {formatear_numero(n2)} = {formatear_numero(res)}"
         self.lbl_resultado.config(text=f"Respuesta: {texto_res}")
 

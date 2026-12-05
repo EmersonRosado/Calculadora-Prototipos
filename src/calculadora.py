@@ -16,6 +16,28 @@ def dividir(a, b):
     return a / b
 
 
+# Tabla única de operaciones: nombre -> (símbolo, función).
+# La usan tanto la versión de consola como la interfaz gráfica.
+OPERACIONES = {
+    "sumar": ("+", sumar),
+    "restar": ("−", restar),
+    "multiplicar": ("×", multiplicar),
+    "dividir": ("÷", dividir),
+}
+
+
+def calcular(operacion, a, b):
+    """Ejecuta la operación indicada por su nombre y devuelve el resultado."""
+    _simbolo, funcion = OPERACIONES[operacion]
+    return funcion(a, b)
+
+
+def formatear_numero(valor):
+    if isinstance(valor, float) and valor.is_integer():
+        return str(int(valor))
+    return str(round(valor, 6)).rstrip("0").rstrip(".")
+
+
 def pedir_numero(mensaje):
     while True:
         try:
@@ -33,6 +55,9 @@ def mostrar_menu():
     print("5. Salir")
 
 
+OPCIONES_MENU = {"1": "sumar", "2": "restar", "3": "multiplicar", "4": "dividir"}
+
+
 def main():
     while True:
         mostrar_menu()
@@ -42,7 +67,7 @@ def main():
             print("Saliendo de la calculadora...")
             break
 
-        if opcion not in {"1", "2", "3", "4"}:
+        if opcion not in OPCIONES_MENU:
             print("Opción no válida. Elige entre 1 y 5.")
             continue
 
@@ -50,14 +75,7 @@ def main():
         num2 = pedir_numero("Segundo número: ")
 
         try:
-            if opcion == "1":
-                print("Resultado:", sumar(num1, num2))
-            elif opcion == "2":
-                print("Resultado:", restar(num1, num2))
-            elif opcion == "3":
-                print("Resultado:", multiplicar(num1, num2))
-            elif opcion == "4":
-                print("Resultado:", dividir(num1, num2))
+            print("Resultado:", calcular(OPCIONES_MENU[opcion], num1, num2))
         except ZeroDivisionError as error:
             print("Error:", error)
 
