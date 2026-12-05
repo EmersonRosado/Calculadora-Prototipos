@@ -1,7 +1,7 @@
 import tkinter as tk
 from tkinter import messagebox
 
-from calculadora import OPERACIONES, calcular, formatear_numero
+from calculadora import OPERACIONES, calcular, convertir_numero, formatear_numero
 
 # Datos de interfaz de cada operación (una sola definición, usada por el menú
 # y por la pantalla de cálculo).

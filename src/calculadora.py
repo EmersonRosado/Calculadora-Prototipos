@@ -1,3 +1,6 @@
+import math
+
+
 def sumar(a, b):
     return a + b
 
@@ -26,24 +29,54 @@ OPERACIONES = {
 }
 
 
+def convertir_numero(texto, nombre="número"):
+    """Convierte un texto a número validando la entrada.
+
+    Acepta coma o punto decimal. Lanza ValueError con un mensaje específico
+    si el texto está vacío, no es un número o no es un valor finito (nan, inf).
+    """
+    limpio = texto.strip().replace(",", ".")
+    if not limpio:
+        raise ValueError(f"El {nombre} está vacío.")
+    try:
+        valor = float(limpio)
+    except ValueError:
+        raise ValueError(f"El {nombre} no es un número válido.") from None
+    if not math.isfinite(valor):
+        raise ValueError(f"El {nombre} debe ser un número finito (no se admite nan ni inf).")
+    return valor
+
+
 def calcular(operacion, a, b):
-    """Ejecuta la operación indicada por su nombre y devuelve el resultado."""
+    """Ejecuta la operación indicada por su nombre y devuelve el resultado.
+
+    Lanza ZeroDivisionError al dividir entre cero y OverflowError si el
+    resultado es demasiado grande para representarse.
+    """
     _simbolo, funcion = OPERACIONES[operacion]
-    return funcion(a, b)
+    resultado = funcion(a, b)
+    if not math.isfinite(resultado):
+        raise OverflowError("El resultado es demasiado grande.")
+    return resultado
 
 
 def formatear_numero(valor):
-    if isinstance(valor, float) and valor.is_integer():
+    """Da formato legible a un número sin perder resultados muy pequeños o grandes."""
+    if not math.isfinite(valor):
+        return str(valor)
+    if valor == int(valor) and abs(valor) < 1e15:
         return str(int(valor))
-    return str(round(valor, 6)).rstrip("0").rstrip(".")
+    if abs(valor) < 1e-4 or abs(valor) >= 1e15:
+        return f"{valor:.6g}"
+    return f"{valor:.6f}".rstrip("0").rstrip(".")
 
 
-def pedir_numero(mensaje):
+def pedir_numero(mensaje, nombre="número"):
     while True:
         try:
-            return float(input(mensaje))
-        except ValueError:
-            print("Entrada no válida. Escribe un número.")
+            return convertir_numero(input(mensaje), nombre)
+        except ValueError as error:
+            print("Entrada no válida:", error)
 
 
 def mostrar_menu():
@@ -71,12 +104,13 @@ def main():
             print("Opción no válida. Elige entre 1 y 5.")
             continue
 
-        num1 = pedir_numero("Primer número: ")
-        num2 = pedir_numero("Segundo número: ")
+        num1 = pedir_numero("Primer número: ", "primer número")
+        num2 = pedir_numero("Segundo número: ", "segundo número")
 
         try:
-            print("Resultado:", calcular(OPCIONES_MENU[opcion], num1, num2))
-        except ZeroDivisionError as error:
+            resultado = calcular(OPCIONES_MENU[opcion], num1, num2)
+            print("Resultado:", formatear_numero(resultado))
+        except (ZeroDivisionError, OverflowError) as error:
             print("Error:", error)
 
 
